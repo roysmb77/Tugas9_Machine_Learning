@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TA-09 | K-Means Penguins</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="bg"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <div class="title">Implementasi K-Means Clustering untuk Pengelompokan Data Penguin</div>
+        <div class="subtitle">Unsupervised Learning • Elbow Method • PCA • Cluster Profiling</div>
+      </div>
+    </div>
+    <div class="pill">
+      k optimal: <b>{{ optimal_k }}</b>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Prediksi Cluster (Input Data Penguin)</h2>
+      <p class="muted">Masukkan nilai ciri fisik penguin, lalu sistem akan menentukan cluster terdekat berdasarkan model K-Means yang telah dilatih.</p>
+
+      {% if error %}
+        <div class="alert">{{ error }}</div>
+      {% endif %}
+
+      <form class="form" action="/predict" method="post">
+        <div class="grid">
+          <label>
+            <span>Panjang Paruh (mm)</span>
+            <input name="culmen_length_mm" type="number" step="0.01" required placeholder="contoh: 45.50">
+          </label>
+          <label>
+            <span>Kedalaman Paruh (mm)</span>
+            <input name="culmen_depth_mm" type="number" step="0.01" required placeholder="contoh: 17.20">
+          </label>
+          <label>
+            <span>Panjang Sirip (mm)</span>
+            <input name="flipper_length_mm" type="number" step="0.01" required placeholder="contoh: 200.00">
+          </label>
+          <label>
+            <span>Berat Badan (g)</span>
+            <input name="body_mass_g" type="number" step="1" required placeholder="contoh: 4200">
+          </label>
+          <label class="span2">
+            <span>Jenis Kelamin (opsional)</span>
+            <select name="sex">
+              <option value="">Tidak diketahui</option>
+              <option value="female">Betina</option>
+              <option value="male">Jantan</option>
+            </select>
+          </label>
+        </div>
+
+        <button class="btn" type="submit">
+          Prediksi Cluster
+        </button>
+      </form>
+
+      {% if result %}
+      <div class="result">
+        <div class="badge">Cluster {{ result.cluster_id }}</div>
+        <div class="result-title">{{ result.cluster_name }}</div>
+        <div class="result-text">{{ result.insight }}</div>
+
+        <div class="mini">
+          <div class="mini-card">
+            <div class="mini-label">Koordinat PCA</div>
+            <div class="mini-val">({{ "%.3f"|format(result.pca_x) }}, {{ "%.3f"|format(result.pca_y) }})</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">Catatan</div>
+            <div class="mini-val">Hasil PCA untuk visualisasi, prediksi cluster tetap dari fitur asli.</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Hasil Training (Visualisasi)</h2>
+      <p class="muted">Gambar berikut dihasilkan dari notebook dan disimpan ke <code>static/outputs</code>.</p>
+
+      <div class="gallery">
+        <div class="imgcard">
+          <div class="imgtitle">Elbow Method</div>
+          <img src="{{ url_for('static', filename='outputs/elbow.png') }}" alt="Elbow">
+        </div>
+
+        <div class="imgcard">
+          <div class="imgtitle">PCA 2D (Cluster Scatter)</div>
+          <img src="{{ url_for('static', filename='outputs/pca_clusters.png') }}" alt="PCA">
+        </div>
+
+        <div class="imgcard">
+          <div class="imgtitle">Profiling Heatmap</div>
+          <img src="{{ url_for('static', filename='outputs/profile_heatmap.png') }}" alt="Heatmap">
+        </div>
+
+        <div class="imgcard">
+          <div class="imgtitle">Profiling Bar Chart</div>
+          <img src="{{ url_for('static', filename='outputs/profile_bars.png') }}" alt="Bars">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Cluster Profiling (Mean per Cluster)</h2>
+      <p class="muted">Tabel ini berisi rata-rata tiap fitur untuk setiap cluster (hasil <i>cluster profiling</i>).</p>
+
+      <div class="chips">
+        {% for cid, name in cluster_labels.items() %}
+          <div class="chip"><b>Cluster {{ cid }}</b> • {{ name }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="tablewrap">
+        {{ table_html | safe }}
+      </div>
+    </section>
+
+    <section class="card">
+  <h2>Rekomendasi & Insight Analisis</h2>
+  <p class="muted">
+    Rekomendasi berikut disusun berdasarkan hasil analisis cluster (cluster profiling)
+    menggunakan algoritma K-Means pada dataset penguin.
+  </p>
+
+  <div class="recommendations">
+    <div class="rec">
+      <b>Cluster 0 – Berat Ringan / Sirip Pendek</b>
+      <p>
+        Cluster ini terdiri dari penguin dengan ukuran tubuh kecil dan panjang sirip yang relatif pendek.
+        Kelompok ini dapat merepresentasikan penguin dengan kebutuhan energi rendah dan potensi adaptasi
+        pada lingkungan dengan sumber daya terbatas.
+      </p>
+    </div>
+
+    <div class="rec">
+      <b>Cluster 1 – Berat Terbesar / Sirip Terpanjang</b>
+      <p>
+        Cluster ini memiliki penguin dengan berat tubuh dan panjang sirip paling besar.
+        Kelompok ini berpotensi memiliki kemampuan berenang lebih baik dan cocok dianalisis
+        untuk studi performa fisik.
+      </p>
+    </div>
+
+    <div class="rec">
+      <b>Cluster 2 – Paruh Panjang / Paruh Dalam</b>
+      <p>
+        Cluster ini menunjukkan karakteristik paruh yang panjang dan dalam.
+        Hal ini mengindikasikan kemungkinan adaptasi khusus terhadap jenis makanan tertentu.
+      </p>
+    </div>
+
+    <div class="rec">
+      <b>Cluster 3 &amp; 4 – Berat Sedang / Sirip Sedang</b>
+      <p>
+        Cluster ini merepresentasikan kelompok penguin dengan karakteristik rata-rata populasi.
+        Dapat digunakan sebagai kelompok pembanding (baseline) dalam analisis lebih lanjut.
+      </p>
+    </div>
+
+    <div class="rec">
+      <b>Cluster 5 – Dominasi Jantan</b>
+      <p>
+        Cluster ini didominasi oleh penguin jantan dengan berat tubuh relatif lebih tinggi.
+        Cocok untuk analisis perbedaan morfologi berdasarkan jenis kelamin.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+    <footer class="footer">
+      <span>TA-09 • K-Means Penguins • Flask App</span>
+      <span class="muted">• Roy Bakti Surya Medal (301230061) •</span>
+    </footer>
+  </main>
+</body>
+</html>
